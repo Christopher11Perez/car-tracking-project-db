@@ -16,8 +16,7 @@ with tab_login:
             with st.spinner("Logging in..."):
                 ok, data = api.login(username, password)
             if ok:
-                st.session_state.token = data["access_token"]
-                st.session_state.username = username
+                st.session_state.username = data["username"]
                 st.rerun()
             else:
                 st.error(data)

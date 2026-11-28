@@ -48,6 +48,12 @@ from dao.vehicle_assignment import (
 )
 from handler.vehicle_assignment import VehicleAssignmentHandler
 
+from dao.app_user import (
+    AppUserSignup,
+    AppUserLogin,
+)
+from handler.app_user import AppUserHandler
+
 
 app = FastAPI()
 
@@ -60,6 +66,20 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# --------------------------------------------------
+# AUTHENTICATION
+# --------------------------------------------------
+
+@app.post("/api/v1/auth/signup", status_code=201)
+async def signup_user(signup: AppUserSignup):
+    return AppUserHandler().signup(signup)
+
+
+@app.post("/api/v1/auth/login")
+async def login_user(login: AppUserLogin):
+    return AppUserHandler().login(login)
 
 
 # --------------------------------------------------
@@ -576,6 +596,9 @@ async def delete_vehicle_assignment(
 # Endpoints where the SC specification requires
 # request-body validation errors to return 400.
 VALIDATION_400_ROUTES = {
+    ("POST", "/api/v1/auth/signup"),
+    ("POST", "/api/v1/auth/login"),
+
     ("POST", "/api/v1/vehicles"),
     ("PUT", "/api/v1/vehicles/{vehicle_id}"),
 
