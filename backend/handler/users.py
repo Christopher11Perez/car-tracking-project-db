@@ -2,7 +2,7 @@ from datetime import timezone
 
 from fastapi import HTTPException
 
-from dao.app_user import (
+from dao.users import (
     AppUserDAO,
     AppUserSignup,
     AppUserLogin,

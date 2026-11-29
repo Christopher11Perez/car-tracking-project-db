@@ -6,6 +6,7 @@ POOL_CONFIG = {
 }
 
 # DB Configuration
+# # Render
 PG_DB_CONFIG = {
     "dbname": os.getenv("DB_NAME", "cartracking"),
     "user": os.getenv("DB_USER", "postgres"),
@@ -15,3 +16,12 @@ PG_DB_CONFIG = {
     "sslmode": os.getenv("DB_SSLMODE", "prefer"),
     "options": "-c search_path=projectfall2026,public",
 }
+
+# # Docker
+# PG_DB_CONFIG = {
+#     "dbname": "cartracking",
+#     "user": "postgres",
+#     "password": "postgres",
+#     "host": "localhost",
+#     "port": 5432
+# }

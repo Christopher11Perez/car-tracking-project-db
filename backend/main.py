@@ -48,11 +48,11 @@ from dao.vehicle_assignment import (
 )
 from handler.vehicle_assignment import VehicleAssignmentHandler
 
-from dao.app_user import (
+from dao.users import (
     AppUserSignup,
     AppUserLogin,
 )
-from handler.app_user import AppUserHandler
+from handler.users import AppUserHandler
 
 
 app = FastAPI()
