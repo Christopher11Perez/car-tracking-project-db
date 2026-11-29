@@ -46,7 +46,64 @@ class RoadSegmentUpdate(BaseModel):
     geom: Optional[dict] = None
 
 
+class RoadSegmentMap(BaseModel):
+    road_segment_id: int
+    street_name: Optional[str] = None
+    speed_limit: Optional[float] = None
+    geom: dict
+    created_at: Optional[datetime] = None
+
+
 class RoadSegmentDAO:
+
+    def get_road_segments_for_map(
+            self,
+            bbox: tuple[float, float, float, float] | None = None
+    ) -> list[RoadSegmentMap]:
+        conn = pool.getconn()
+
+        try:
+            cursor = conn.cursor(
+                cursor_factory=DictCursor
+            )
+            query = """
+            select rs.road_id as road_segment_id,
+                   rs.name as street_name,
+                   rs.speed_limit_kph as speed_limit,
+                   rs.created_at,
+                   ST_AsGeoJSON(rs.geom)::json as geom
+            from road_segment rs
+            """
+            params = ()
+
+            if bbox is not None:
+                query += """
+                where ST_Intersects(
+                    rs.geom,
+                    ST_MakeEnvelope(
+                        %s,
+                        %s,
+                        %s,
+                        %s,
+                        4326
+                    )
+                )
+                """
+                params = bbox
+
+            query += " order by rs.road_id"
+            cursor.execute(query, params)
+
+            road_segments = [
+                RoadSegmentMap(**row)
+                for row in cursor
+            ]
+            cursor.close()
+
+            return road_segments
+
+        finally:
+            pool.putconn(conn)
 
     def get_all_road_segments(
             self,

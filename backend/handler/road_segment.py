@@ -1,3 +1,4 @@
+import math
 from datetime import timezone
 
 from fastapi import HTTPException
@@ -5,11 +6,45 @@ from fastapi import HTTPException
 from dao.road_segment import (
     RoadSegmentDAO,
     RoadSegmentCreate,
+    RoadSegmentMap,
     RoadSegmentUpdate
 )
 
 
 class RoadSegmentHandler:
+
+    def get_road_segments_for_map(
+            self,
+            min_lon=None,
+            min_lat=None,
+            max_lon=None,
+            max_lat=None
+    ) -> list[RoadSegmentMap]:
+        coordinates = (min_lon, min_lat, max_lon, max_lat)
+        provided_coordinates = [
+            coordinate is not None
+            for coordinate in coordinates
+        ]
+
+        if any(provided_coordinates) and not all(provided_coordinates):
+            raise HTTPException(
+                status_code=400,
+                detail="All four bbox coordinates must be provided together"
+            )
+
+        bbox = None
+        if all(provided_coordinates):
+            if not all(math.isfinite(value) for value in coordinates):
+                raise HTTPException(
+                    status_code=400,
+                    detail="BBox coordinates must be finite numbers"
+                )
+
+            bbox = self._validate_bbox(
+                ",".join(str(value) for value in coordinates)
+            )
+
+        return RoadSegmentDAO().get_road_segments_for_map(bbox)
 
     def _normalize_created_at(
             self,

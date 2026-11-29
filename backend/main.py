@@ -14,6 +14,7 @@ from handler.vehicle import VehicleHandler
 
 from dao.road_segment import (
     RoadSegmentCreate,
+    RoadSegmentMap,
     RoadSegmentUpdate
 )
 from handler.road_segment import RoadSegmentHandler
@@ -173,6 +174,21 @@ async def get_road_segments(
         min_speed_kph,
         max_speed_kph,
         bbox
+    )
+
+
+@app.get("/api/v1/road-segments/map")
+async def get_road_segments_for_map(
+        min_lon: float | None = None,
+        min_lat: float | None = None,
+        max_lon: float | None = None,
+        max_lat: float | None = None
+) -> list[RoadSegmentMap]:
+    return RoadSegmentHandler().get_road_segments_for_map(
+        min_lon,
+        min_lat,
+        max_lon,
+        max_lat
     )
 
 
