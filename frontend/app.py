@@ -12,6 +12,7 @@ else:
         st.Page("pages/home.py", title="Home", icon="🏠"),
         st.Page("pages/parking_areas.py", title="Parking Areas", icon="🅿️"),
         st.Page("pages/road_segments.py", title="Road Segments", icon="🛣️"),
+        st.Page("pages/daily_ping_count.py", title="Daily Ping Count", icon="📊"),
         
     ]
     st.sidebar.write(f"Logged in as **{st.session_state.username}**")
