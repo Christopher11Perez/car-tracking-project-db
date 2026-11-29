@@ -261,6 +261,21 @@ async def get_parking_areas(
     )
 
 
+@app.get("/api/v1/parking-areas/map")
+async def get_parking_areas_for_map(
+        min_lon: float | None = None,
+        min_lat: float | None = None,
+        max_lon: float | None = None,
+        max_lat: float | None = None
+):
+    return ParkingAreaHandler().get_parking_areas_for_map(
+        min_lon,
+        min_lat,
+        max_lon,
+        max_lat
+    )
+
+
 @app.post(
     "/api/v1/parking-areas",
     status_code=201

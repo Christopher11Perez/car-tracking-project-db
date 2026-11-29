@@ -42,6 +42,55 @@ class ParkingAreaUpdate(BaseModel):
 
 class ParkingAreaDAO:
 
+    def get_parking_areas_for_map(
+            self,
+            bbox: tuple[float, float, float, float] | None = None
+    ) -> list[ParkingArea]:
+        conn = pool.getconn()
+
+        try:
+            cursor = conn.cursor(
+                cursor_factory=DictCursor
+            )
+            query = """
+            select pa.parking_area_id,
+                   pa.name,
+                   pa.capacity,
+                   pa.created_at,
+                   ST_AsGeoJSON(pa.geom)::json as geom
+            from parking_area pa
+            """
+            params = ()
+
+            if bbox is not None:
+                query += """
+                where ST_Intersects(
+                    pa.geom,
+                    ST_MakeEnvelope(
+                        %s,
+                        %s,
+                        %s,
+                        %s,
+                        4326
+                    )
+                )
+                """
+                params = bbox
+
+            query += " order by pa.parking_area_id"
+            cursor.execute(query, params)
+
+            parking_areas = [
+                ParkingArea(**row)
+                for row in cursor
+            ]
+            cursor.close()
+
+            return parking_areas
+
+        finally:
+            pool.putconn(conn)
+
     def get_all_parking_areas(
             self,
             limit: int,

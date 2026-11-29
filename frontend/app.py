@@ -8,7 +8,10 @@ if "username" not in st.session_state:
 if st.session_state.username is None:
     pages = [st.Page("pages/login.py", title="Log in")]
 else:
-    pages = [st.Page("pages/home.py", title="Home", icon="🏠")]
+    pages = [
+        st.Page("pages/home.py", title="Home", icon="🏠"),
+        st.Page("pages/parking_areas.py", title="Parking Areas", icon="🅿️"),
+    ]
     st.sidebar.write(f"Logged in as **{st.session_state.username}**")
     if st.sidebar.button("Log out"):
         st.session_state.username = None
