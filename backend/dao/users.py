@@ -47,7 +47,7 @@ class AppUserDAO:
                        username,
                        password,
                        created_at
-                from app_user
+                from users
                 where lower(username) = lower(%s)
                 """,
                 (username,),
@@ -71,7 +71,7 @@ class AppUserDAO:
             cursor = conn.cursor(cursor_factory=DictCursor)
             cursor.execute(
                 """
-                insert into app_user (
+                insert into users (
                     username,
                     password,
                     created_at
