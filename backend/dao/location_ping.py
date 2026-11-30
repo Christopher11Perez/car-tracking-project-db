@@ -34,6 +34,16 @@ class VehiclePingSummary(BaseModel):
     heading_deg: Optional[float] = None
 
 
+class LatestVehiclePing(BaseModel):
+    vehicle_id: int
+    plate_number: Optional[str] = None
+    ping_id: int
+    ts: Optional[datetime] = None
+    speed_kph: Optional[float] = None
+    geom: dict
+    heading_deg: Optional[float] = None
+
+
 class LocationPingCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -55,6 +65,73 @@ class LocationPingUpdate(BaseModel):
 
 
 class LocationPingDAO:
+
+    def get_latest_vehicle_pings(
+            self,
+            bbox: tuple[float, float, float, float] | None = None
+    ) -> list[LatestVehiclePing]:
+        conn = pool.getconn()
+
+        try:
+            cursor = conn.cursor(
+                cursor_factory=DictCursor
+            )
+            query = """
+            with latest_ping as materialized (
+                select distinct on (lp.vehicle_id)
+                       lp.ping_id,
+                       lp.vehicle_id,
+                       lp.ts,
+                       lp.geom,
+                       lp.speed_kph,
+                       lp.heading_deg
+                from location_ping lp
+                where lp.vehicle_id is not null
+                order by lp.vehicle_id,
+                         lp.ts desc nulls last,
+                         lp.ping_id desc
+            )
+            select latest.vehicle_id,
+                   v.plate_number,
+                   latest.ping_id,
+                   latest.ts,
+                   latest.speed_kph,
+                   latest.heading_deg,
+                   ST_AsGeoJSON(latest.geom)::json as geom
+            from latest_ping latest
+            join vehicle v
+                on v.vehicle_id = latest.vehicle_id
+            """
+            params = ()
+
+            if bbox is not None:
+                query += """
+                where ST_Intersects(
+                    latest.geom,
+                    ST_MakeEnvelope(
+                        %s,
+                        %s,
+                        %s,
+                        %s,
+                        4326
+                    )
+                )
+                """
+                params = bbox
+
+            query += " order by latest.vehicle_id"
+            cursor.execute(query, params)
+
+            latest_pings = [
+                LatestVehiclePing(**row)
+                for row in cursor
+            ]
+            cursor.close()
+
+            return latest_pings
+
+        finally:
+            pool.putconn(conn)
 
     def vehicle_exists(
             self,

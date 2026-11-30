@@ -1,3 +1,4 @@
+import math
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
@@ -5,11 +6,49 @@ from fastapi import HTTPException
 from dao.location_ping import (
     LocationPingDAO,
     LocationPingCreate,
+    LatestVehiclePing,
     LocationPingUpdate
 )
 
 
 class LocationPingHandler:
+
+    def get_latest_vehicle_pings(
+            self,
+            min_lon=None,
+            min_lat=None,
+            max_lon=None,
+            max_lat=None
+    ) -> list[LatestVehiclePing]:
+        coordinates = (min_lon, min_lat, max_lon, max_lat)
+        provided_coordinates = [
+            coordinate is not None
+            for coordinate in coordinates
+        ]
+
+        if any(provided_coordinates) and not all(provided_coordinates):
+            raise HTTPException(
+                status_code=400,
+                detail="All four bbox coordinates must be provided together"
+            )
+
+        bbox = None
+        if all(provided_coordinates):
+            if not all(math.isfinite(value) for value in coordinates):
+                raise HTTPException(
+                    status_code=400,
+                    detail="BBox coordinates must be finite numbers"
+                )
+
+            bbox = self._validate_bbox(
+                ",".join(str(value) for value in coordinates)
+            )
+
+        latest_pings = LocationPingDAO().get_latest_vehicle_pings(bbox)
+        return [
+            self._normalize_timestamp(ping)
+            for ping in latest_pings
+        ]
 
     def _normalize_timestamp(
             self,

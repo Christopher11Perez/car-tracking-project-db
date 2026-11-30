@@ -27,6 +27,7 @@ from handler.parking_area import ParkingAreaHandler
 
 from dao.location_ping import (
     LocationPingCreate,
+    LatestVehiclePing,
     LocationPingUpdate
 )
 from handler.location_ping import LocationPingHandler
@@ -353,6 +354,21 @@ async def get_location_pings(
         from_ts,
         to_ts,
         bbox
+    )
+
+
+@app.get("/api/v1/location-pings/latest")
+async def get_latest_vehicle_pings(
+        min_lon: float | None = None,
+        min_lat: float | None = None,
+        max_lon: float | None = None,
+        max_lat: float | None = None
+) -> list[LatestVehiclePing]:
+    return LocationPingHandler().get_latest_vehicle_pings(
+        min_lon,
+        min_lat,
+        max_lon,
+        max_lat
     )
 
 
