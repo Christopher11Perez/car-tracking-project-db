@@ -14,11 +14,11 @@ import psycopg
 # Render
 def get_connection():
     return psycopg.connect(
-        host="dpg-dbnh1obrjlhs738psum0-a.virginia-postgres.render.com",
+        host="dpg-dc8al70m7kps73dkukm0-a.virginia-postgres.render.com",
         port=5432,
-        dbname="proj_db_tzwy_saw8",
+        dbname="proj_db_tzwy_qwzj",
         user="proj_db_tzwy_user",
-        password="CmLLUC25YKUjMCh8fdmjIwG1PMRwe5vF",
+        password="DfUu1sYUAHGijvdGnkG4DCvUHV7M4tMb",
         sslmode="require",
         options="-c search_path=projectfall2026,public"
     )
