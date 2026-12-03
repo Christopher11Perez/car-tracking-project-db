@@ -430,6 +430,19 @@ async def get_vehicle_pings(
     )
 
 
+@app.get("/api/v1/vehicles/{vehicle_id}/breadcrumb")
+async def get_vehicle_breadcrumb(
+        vehicle_id: int,
+        start_ts: str,
+        end_ts: str
+):
+    return LocationPingHandler().get_vehicle_breadcrumb(
+        vehicle_id,
+        start_ts,
+        end_ts
+    )
+
+
 # --------------------------------------------------
 # TRIP
 # --------------------------------------------------

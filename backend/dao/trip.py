@@ -58,6 +58,38 @@ class TripUpdate(BaseModel):
 
 class TripDAO:
 
+    def get_overlapping_vehicle_trip_ids(
+            self,
+            vehicle_id: int,
+            start_ts: datetime,
+            end_ts: datetime
+    ) -> list[int]:
+        conn = pool.getconn()
+
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                select trip_id
+                from trip
+                where vehicle_id = %s
+                  and start_ts <= %s
+                  and end_ts >= %s
+                order by trip_id
+                """,
+                (vehicle_id, end_ts, start_ts)
+            )
+            trip_ids = [
+                row[0]
+                for row in cursor.fetchall()
+            ]
+            cursor.close()
+
+            return trip_ids
+
+        finally:
+            pool.putconn(conn)
+
     def vehicle_exists(
             self,
             vehicle_id: int

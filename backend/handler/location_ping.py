@@ -1,4 +1,5 @@
 import math
+import re
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
@@ -9,6 +10,7 @@ from dao.location_ping import (
     LatestVehiclePing,
     LocationPingUpdate
 )
+from dao.trip import TripDAO
 
 
 class LocationPingHandler:
@@ -103,6 +105,29 @@ class LocationPingHandler:
                 status_code=400,
                 detail="Invalid timestamp"
             )
+
+    def _parse_rfc3339_timestamp(
+            self,
+            value,
+            parameter_name
+    ):
+        if (
+            not isinstance(value, str)
+            or re.fullmatch(
+                r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}"
+                r"(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})",
+                value
+            ) is None
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"{parameter_name} must be RFC3339 "
+                    "with a timezone"
+                )
+            )
+
+        return self._parse_timestamp(value)
 
     def _validate_point(
             self,
@@ -627,4 +652,68 @@ class LocationPingHandler:
             "limit": limit,
             "offset": offset,
             "count": count
+        }
+
+    def get_vehicle_breadcrumb(
+            self,
+            vehicle_id: int,
+            start_ts: str,
+            end_ts: str
+    ):
+        if vehicle_id <= 0:
+            raise HTTPException(
+                status_code=400,
+                detail="vehicle_id must be greater than zero"
+            )
+
+        location_dao = LocationPingDAO()
+        if not location_dao.vehicle_exists(vehicle_id):
+            raise HTTPException(
+                status_code=404,
+                detail="Vehicle not found"
+            )
+
+        parsed_start_ts = self._parse_rfc3339_timestamp(
+            start_ts,
+            "start_ts"
+        )
+        parsed_end_ts = self._parse_rfc3339_timestamp(
+            end_ts,
+            "end_ts"
+        )
+
+        if parsed_start_ts >= parsed_end_ts:
+            raise HTTPException(
+                status_code=400,
+                detail="start_ts must be earlier than end_ts"
+            )
+
+        trip_ids = TripDAO().get_overlapping_vehicle_trip_ids(
+            vehicle_id,
+            parsed_start_ts,
+            parsed_end_ts
+        )
+        if len(trip_ids) > 1:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "The requested time range overlaps multiple trips. "
+                    "Narrow the interval."
+                )
+            )
+
+        pings = location_dao.get_vehicle_breadcrumb_pings(
+            vehicle_id,
+            parsed_start_ts,
+            parsed_end_ts
+        )
+        return {
+            "vehicle_id": vehicle_id,
+            "trip_id": trip_ids[0] if trip_ids else None,
+            "pings": [
+                self._normalize_timestamp(
+                    ping
+                )
+                for ping in pings
+            ]
         }

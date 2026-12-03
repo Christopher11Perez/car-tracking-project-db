@@ -34,6 +34,13 @@ class VehiclePingSummary(BaseModel):
     heading_deg: Optional[float] = None
 
 
+class VehicleBreadcrumbPing(BaseModel):
+    ping_id: int
+    ts: datetime
+    geom: dict
+    speed_kph: Optional[float] = None
+
+
 class LatestVehiclePing(BaseModel):
     vehicle_id: int
     plate_number: Optional[str] = None
@@ -132,6 +139,7 @@ class LocationPingDAO:
 
         finally:
             pool.putconn(conn)
+
 
     def vehicle_exists(
             self,
@@ -577,6 +585,44 @@ class LocationPingDAO:
             cursor.close()
 
             return result, count
+
+        finally:
+            pool.putconn(conn)
+
+    def get_vehicle_breadcrumb_pings(
+            self,
+            vehicle_id: int,
+            start_ts: datetime,
+            end_ts: datetime
+    ) -> list[VehicleBreadcrumbPing]:
+        conn = pool.getconn()
+
+        try:
+            cursor = conn.cursor(
+                cursor_factory=DictCursor
+            )
+            cursor.execute(
+                """
+                select ping_id,
+                       ts,
+                       ST_AsGeoJSON(geom)::json as geom,
+                       speed_kph
+                from location_ping
+                where vehicle_id = %s
+                  and ts >= %s
+                  and ts <= %s
+                order by ts asc, ping_id asc
+                """,
+                (vehicle_id, start_ts, end_ts)
+            )
+
+            pings = [
+                VehicleBreadcrumbPing(**row)
+                for row in cursor
+            ]
+            cursor.close()
+
+            return pings
 
         finally:
             pool.putconn(conn)
